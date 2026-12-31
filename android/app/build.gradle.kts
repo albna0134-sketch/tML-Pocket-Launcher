@@ -9,8 +9,9 @@ fun gradleFlag(name: String): Boolean? =
     providers.gradleProperty(name).orNull?.trim()?.lowercase()?.let { it.isEmpty() || it == "true" || it == "1" }
 
 val arm32 = gradleFlag("arm32") == true
+val x64 = gradleFlag("x64") == true
 val deckDistribution = rootDir.resolve("../build/deck-pocket-zink")
-val deckPocket = !arm32 && (gradleFlag("deckPocket") ?: deckDistribution.resolve("assets/steam/tool/launch").isFile)
+val deckPocket = !arm32 && !x64 && (gradleFlag("deckPocket") ?: deckDistribution.resolve("assets/steam/tool/launch").isFile)
 val deckAssets = listOf(
     "steam/MaliBridge-LICENSE.txt", "steam/MaliBridge-NOTICE.txt",
     "wayland/keymap.xkb", "steam/Deck-Pocket-LICENSE.txt", "steam/libddnatv-hook.so",
@@ -34,6 +35,12 @@ val prepareDotnet11Runtime by tasks.registering(DotnetRuntimeAssets::class) {
         inputs.file(it)
         args("--package", file(it))
     }
+}
+val prepareDotnetX64Runtime by tasks.registering(DotnetRuntimeAssets::class) {
+    val script = rootDir.resolve("../scripts/build/prepare-dotnet11-runtime.py")
+    assetsDirectory.set(layout.buildDirectory.dir("generated/dotnet11Assets/android-x64"))
+    inputs.file(script)
+    commandLine(if (isWindowsHost) "python" else "python3", script, assetsDirectory.get().dir("runtime-arm64-net11").asFile, "--rid", "android-x64")
 }
 
 abstract class GeneratedAssets : Sync() {
@@ -119,6 +126,7 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(prepareMobileControlAssets) { it.assetsDirectory }
         if (arm32) variant.sources.assets?.addGeneratedSourceDirectory(prepareDotnet11Runtime) { it.assetsDirectory }
         // The ARMv7 native build can run independently of the ARM64-only runtime assets.
+        if (x64) variant.sources.assets?.addGeneratedSourceDirectory(prepareDotnetX64Runtime) { it.assetsDirectory }
         variant.outputs.filter { output -> !arm32 && output.filters.any { it.identifier == "armeabi-v7a" } }
             .forEach { it.enabled.set(false) }
     }
@@ -229,7 +237,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include(if (arm32) "armeabi-v7a" else "arm64-v8a")
+            include(if (x64) "x86_64" else if (arm32) "armeabi-v7a" else "arm64-v8a")
             if (!arm32 && providers.gradleProperty("buildArm32Native").isPresent) include("armeabi-v7a")
             isUniversalApk = false
         }
@@ -280,9 +288,9 @@ android {
         noCompress += listOf("xz")
         ignoreAssetsPatterns.add("ui") // Ignore generated assets from older WebView builds.
         ignoreAssetsPatterns.add("tmodloader-default")
-        if (arm32) {
+        if (arm32 || x64) {
             ignoreAssetsPatterns.add("runtime")
-            ignoreAssetsPatterns.add("runtime-arm64-net11")
+            if (arm32) ignoreAssetsPatterns.add("runtime-arm64-net11")
         }
     }
 
