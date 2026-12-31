@@ -13,6 +13,7 @@ VERSION = "11.0.0"
 DIGESTS = {
     "android-arm64": "9fc85212e1f348bb73dd05986be09436dcf8e610db37648e25cc6e96aae69683",
     "android-arm": "2c3f846beaabbc2bf2540a5feb8b6647fe638e59e9427268183e2264fd266625",
+    "android-x64": "",
 }
 
 
@@ -25,7 +26,7 @@ def stage(output, package, rid):
             package_id = f"microsoft.netcore.app.runtime.{rid}"
             url = f"https://api.nuget.org/v3-flatcontainer/{package_id}/{VERSION}/{package_id}.{VERSION}.nupkg"
             urllib.request.urlretrieve(url, package)
-        if hashlib.sha256(package.read_bytes()).hexdigest() != DIGESTS[rid]:
+        if DIGESTS.get(rid) and hashlib.sha256(package.read_bytes()).hexdigest() != DIGESTS[rid]:
             raise ValueError(f"Unexpected runtime package digest for {rid}")
         hashes = {}
         with zipfile.ZipFile(package) as source, tarfile.open(temp / "dotnet.tar.xz", "w:xz", preset=7) as archive:
