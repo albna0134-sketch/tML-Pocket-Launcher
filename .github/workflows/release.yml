@@ -67,14 +67,14 @@ jobs:
       - name: Build x86_64 APK
         env:
           TML_REFERENCE_ROOT: ${{ runner.temp }}/tml-ref
-          CMAKE_BUILD_PARALLEL_LEVEL: "2"
-          CARGO_BUILD_JOBS: "2"
+          CMAKE_BUILD_PARALLEL_LEVEL: "1"
+          CARGO_BUILD_JOBS: "1"
         shell: bash
         run: |
           set -euo pipefail
           chmod +x android/gradlew
           cd android
-          ./gradlew :app:assembleDebug -Px64 --no-daemon --max-workers=2 --stacktrace
+          ./gradlew :app:assembleDebug -Px64 --no-daemon --max-workers=1 --stacktrace
 
       - name: Upload x86_64 APK
         uses: actions/upload-artifact@v4
