@@ -54,11 +54,13 @@ jobs:
           (yes || true) | "${SDKMANAGER}" --channel=3 "${PLATFORM_PKG}" "${BUILD_TOOLS_PKG}" "${CMAKE_PKG}" "${NDK_PKG}"
 
       - name: Download tModLoader compile references
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/tml-ref"
-          curl -fSL "https://github.com" -o "${RUNNER_TEMP}/tModLoader.zip"
+          gh release download v2026.10.3.1 -R tModLoader/tModLoader -p "tModLoader.zip" -D "${RUNNER_TEMP}"
           unzip -q "${RUNNER_TEMP}/tModLoader.zip" -d "${RUNNER_TEMP}/tml-ref"
           rm -f "${RUNNER_TEMP}/tModLoader.zip"
 
