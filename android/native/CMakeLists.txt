@@ -321,7 +321,7 @@ include(cmake/Fna3dOptions.cmake)
 include(cmake/Theorafile.cmake)
 
 # Use -O3 + ThinLTO on hot rendering/audio/ASTC paths, and -Os/-Oz on cold glue/compat layers.
-foreach(hot_target FNA3D mojoshader FAudio-shared astcenc-neon-static astcenc-none-static)
+foreach(hot_target FNA3D mojoshader FAudio-shared astcenc-neon-static astcenc-sse2-static astcenc-none-static)
     if(TARGET ${hot_target})
         target_compile_options(${hot_target} PRIVATE
             "$<$<CONFIG:Debug>:-O2>"
@@ -351,7 +351,7 @@ set_source_files_properties("${LIBS_DIR}/FNA3D/src/FNA3D_Image.c" PROPERTIES COM
 file(GLOB MOJOSHADER_PROFILE_SOURCES "${LIBS_DIR}/FNA3D/MojoShader/profiles/*.c")
 set_source_files_properties(${MOJOSHADER_PROFILE_SOURCES} PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:-Os>")
 # Disable exceptions/RTTI on pure-performance C++ static libraries that never throw.
-foreach(noexc_target astcenc-neon-static astcenc-none-static)
+foreach(noexc_target astcenc-neon-static astcenc-sse2-static astcenc-none-static)
     if(TARGET ${noexc_target})
         target_compile_options(${noexc_target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-rtti>")
     endif()
